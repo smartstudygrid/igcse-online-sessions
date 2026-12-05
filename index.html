@@ -47,7 +47,7 @@
         @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
         .fade-up { animation: fadeUp .4s ease both; }
         button:disabled { opacity: .65; cursor: not-allowed; }
-        @media print { #tab-content-resources { display: none !important; } }
+        @media print { #tab-content-resources { display: none !important; } .mod-body { display: block !important; } .mod-chevron { display: none !important; } }
 
         /* Print-ready styling for Student & Teacher Progress Reports */
         @media print {
@@ -278,32 +278,32 @@
             </div>
 
             <!-- Navigation Sub-Tabs & Quick Action -->
-            <div id="nav-row" class="no-print flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div class="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-sm overflow-x-auto">
-                    <button onclick="switchMainTab('syllabus')" id="nav-syllabus" class="px-4 py-2 rounded-xl text-sm font-semibold bg-brand-600 text-white transition flex items-center gap-2 shrink-0">
+            <div id="nav-row" class="no-print flex flex-col gap-4">
+                <nav class="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-sm">
+                    <button onclick="switchMainTab('syllabus')" id="nav-syllabus" class="nav-tab flex-1 min-w-[calc(50%-0.25rem)] sm:min-w-0 px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 bg-brand-600 text-white shadow-md shadow-brand-600/25">
                         <i data-lucide="list-checks" class="w-4 h-4"></i>
-                        <span>Syllabus Checklist</span>
+                        <span>Syllabus</span>
                     </button>
-                    <button onclick="switchMainTab('sessions')" id="nav-sessions" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition flex items-center gap-2 shrink-0">
+                    <button onclick="switchMainTab('sessions')" id="nav-sessions" class="nav-tab flex-1 min-w-[calc(50%-0.25rem)] sm:min-w-0 px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-50">
                         <i data-lucide="calendar-check-2" class="w-4 h-4"></i>
-                        <span>Attendance & Session Log</span>
+                        <span>Attendance Log</span>
                     </button>
-                    <button onclick="switchMainTab('analytics')" id="nav-analytics" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition flex items-center gap-2 shrink-0">
+                    <button onclick="switchMainTab('analytics')" id="nav-analytics" class="nav-tab flex-1 min-w-[calc(50%-0.25rem)] sm:min-w-0 px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-50">
                         <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
-                        <span>Module Breakdown</span>
+                        <span>Modules</span>
                     </button>
-                    <button onclick="switchMainTab('resources')" id="nav-resources" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition flex items-center gap-2 shrink-0">
+                    <button onclick="switchMainTab('resources')" id="nav-resources" class="nav-tab flex-1 min-w-[calc(50%-0.25rem)] sm:min-w-0 px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-50">
                         <i data-lucide="link-2" class="w-4 h-4"></i>
-                        <span>Resources & Links</span>
+                        <span>Resources</span>
                     </button>
-                    <button onclick="switchMainTab('settings')" id="nav-settings" class="teacher-only px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition flex items-center gap-2 shrink-0">
+                    <button onclick="switchMainTab('settings')" id="nav-settings" class="teacher-only nav-tab flex-1 min-w-[calc(50%-0.25rem)] sm:min-w-0 px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-50">
                         <i data-lucide="users" class="w-4 h-4"></i>
-                        <span>Manage Students</span>
+                        <span>Students</span>
                     </button>
-                </div>
+                </nav>
 
                 <!-- Action Buttons: Print Report (Student & Teacher) + Record Session (Teacher) -->
-                <div id="action-buttons" class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <div id="action-buttons" class="flex flex-wrap items-center gap-2.5">
                     <button onclick="downloadSyllabusPDF()" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
                         <i data-lucide="file-down" class="w-4 h-4"></i>
                         <span>Syllabus PDF</span>
@@ -332,6 +332,9 @@
                         <button onclick="setSyllabusFilter('all')" id="filter-all" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition">All Topics</button>
                         <button onclick="setSyllabusFilter('pending')" id="filter-pending" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Pending</button>
                         <button onclick="setSyllabusFilter('taught')" id="filter-taught" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Taught / Completed</button>
+                        <span class="hidden sm:block w-px h-5 bg-slate-200 mx-1"></span>
+                        <button onclick="setAllModules(true)" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-brand-600 hover:bg-brand-50 transition flex items-center gap-1"><i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>Expand all</button>
+                        <button onclick="setAllModules(false)" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:bg-slate-100 transition flex items-center gap-1"><i data-lucide="chevrons-down-up" class="w-3.5 h-3.5"></i>Collapse all</button>
                     </div>
 
                     <div class="flex items-center gap-4 text-xs text-slate-500">
@@ -1189,11 +1192,11 @@ function uploadFile_(req) {
 
                 if (t === tabName) {
                     contentEl.classList.remove('hidden');
-                    navEl.classList.add('bg-brand-600', 'text-white');
+                    navEl.classList.add('bg-brand-600', 'text-white', 'shadow-md', 'shadow-brand-600/25');
                     navEl.classList.remove('text-slate-600', 'hover:bg-slate-50');
                 } else {
                     contentEl.classList.add('hidden');
-                    navEl.classList.remove('bg-brand-600', 'text-white');
+                    navEl.classList.remove('bg-brand-600', 'text-white', 'shadow-md', 'shadow-brand-600/25');
                     navEl.classList.add('text-slate-600', 'hover:bg-slate-50');
                 }
             });
@@ -1282,6 +1285,7 @@ function uploadFile_(req) {
         // 7. INTERACTIVE SYLLABUS CHECKLIST
         function setSyllabusFilter(filter) {
             currentSyllabusFilter = filter;
+            if (filter !== 'all') SYLLABUS_DATA.forEach(m => openModules.add(m.id));   // show matching items right away
             ['all', 'pending', 'taught'].forEach(f => {
                 const btn = document.getElementById(`filter-${f}`);
                 if (f === filter) {
@@ -1312,6 +1316,24 @@ function uploadFile_(req) {
             persistState();
             refreshAllViews();
             showToast(student.studentCompletedItems[itemId] ? 'Self-practice logged!' : 'Self-practice unchecked', 'success');
+        }
+
+        // Which module dropdowns are open (first one open by default)
+        const openModules = new Set(['mod-foundation']);
+
+        function toggleModule(id) {
+            const card = document.querySelector(`[data-mod="${id}"]`);
+            if (!card) return;
+            const open = card.querySelector('.mod-body').classList.toggle('hidden') === false;
+            if (open) openModules.add(id); else openModules.delete(id);
+            card.querySelector('.mod-chevron').classList.toggle('rotate-180', open);
+            card.querySelector('button').setAttribute('aria-expanded', open);
+        }
+
+        function setAllModules(open) {
+            SYLLABUS_DATA.forEach(m => open ? openModules.add(m.id) : openModules.delete(m.id));
+            renderSyllabusChecklist();
+            lucide.createIcons();
         }
 
         function renderSyllabusChecklist() {
@@ -1400,23 +1422,30 @@ function uploadFile_(req) {
 
                 if (visibleItemsInModule === 0) return;
 
+                const isOpen = openModules.has(mod.id);
+                modCard.dataset.mod = mod.id;
                 modCard.innerHTML = `
-                    <div class="p-5 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white">
-                        <div>
-                            <div class="flex items-center gap-2.5 flex-wrap">
-                                <h3 class="font-display text-base sm:text-lg font-bold text-slate-900">${mod.title}</h3>
-                                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700">${mod.estSessions}</span>
+                    <button type="button" onclick="toggleModule('${mod.id}')" aria-expanded="${isOpen}" class="w-full text-left p-5 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white hover:bg-slate-50/70 transition">
+                        <div class="flex items-start gap-3.5 min-w-0">
+                            <span class="mod-chevron mt-0.5 w-8 h-8 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}">
+                                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2.5 flex-wrap">
+                                    <div class="font-display text-base sm:text-lg font-bold text-slate-900">${mod.title}</div>
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700">${mod.estSessions}</span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">${mod.subtitle}</p>
                             </div>
-                            <p class="text-xs text-slate-500 mt-1">${mod.subtitle}</p>
                         </div>
-                        <div class="flex items-center gap-3 sm:w-48 shrink-0">
+                        <div class="flex items-center gap-3 sm:w-56 shrink-0 pl-11 sm:pl-0">
                             <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
                                 <div class="h-full ${ms.bar} rounded-full transition-all duration-300" style="width: ${modPct}%"></div>
                             </div>
-                            <span class="text-xs font-bold text-slate-700 w-10 text-right">${modPct}%</span>
+                            <span class="text-xs font-bold text-slate-700 whitespace-nowrap text-right">${modTaught}/${modTotal} &middot; ${modPct}%</span>
                         </div>
-                    </div>
-                    ${sectionsHtml}
+                    </button>
+                    <div class="mod-body ${isOpen ? '' : 'hidden'}">${sectionsHtml}</div>
                 `;
 
                 container.appendChild(modCard);

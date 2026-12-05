@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IGCSE English Tuition & Progress Tracker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        h1, h2, h3, .font-display { font-family: 'Plus Jakarta Sans', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Print-ready styling for Student & Teacher Progress Reports */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 16mm 14mm 18mm 14mm;
+                @bottom-right {
+                    content: "Page " counter(page) " of " counter(pages);
+                    font-family: 'Inter', sans-serif;
+                    font-size: 9pt;
+                    color: #64748b;
+                }
+                @bottom-left {
+                    content: "Cambridge IGCSE English (0510 / 0511 / 0991 / 0993) • Official Progress Report";
+                    font-family: 'Inter', sans-serif;
+                    font-size: 9pt;
+                    color: #64748b;
+                }
+            }
+            body { background: #ffffff !important; color: #0f172a !important; font-size: 10.5pt !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            #auth-view, header, .no-print, #toast-container, #session-modal, #sheets-modal { display: none !important; }
+            #app-view { display: block !important; }
+            main { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+            .print-break-avoid { break-inside: avoid; page-break-inside: avoid; }
+            .print-page-break { break-before: page; page-break-before: always; }
+            .shadow-sm, .shadow-md, .shadow-xl { box-shadow: none !important; }
+            .border { border-color: #cbd5e1 !important; }
+            #print-report-header { display: block !important; }
+            #tab-content-syllabus, #tab-content-sessions, #tab-content-analytics { display: block !important; margin-bottom: 20px !important; }
+            #tab-content-settings { display: none !important; }
+            .module-body { display: block !important; }
+            .module-chevron { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased selection:bg-brand-100 selection:text-brand-900">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- =====================================================================
+         1. LOGIN / PORTAL ACCESS VIEW (Clean Production Login)
+    ====================================================================== -->
+    <div id="auth-view" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900">
+        <div class="max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-100">
+            <!-- Top Banner -->
+            <div class="bg-gradient-to-r from-brand-600 to-indigo-700 p-7 text-white text-center relative overflow-hidden">
+                <div class="absolute -right-6 -top-6 w-28 h-28 bg-white/10 rounded-full blur-xl"></div>
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-sm mb-3 shadow-inner">
+                    <i data-lucide="graduation-cap" class="w-8 h-8 text-white"></i>
+                </div>
+                <h1 class="font-display text-2xl font-bold tracking-tight">IGCSE English Portal</h1>
+                <p class="text-indigo-100 text-xs sm:text-sm mt-1 font-medium">Cambridge 0510 / 0511 / 0991 / 0993 Tuition Tracker</p>
+            </div>
+
+            <!-- Role Switcher Tabs -->
+            <div class="p-6 sm:p-8">
+                <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-2xl mb-6">
+                    <button type="button" id="tab-teacher" onclick="setLoginRole('teacher')" class="py-2.5 text-sm font-semibold rounded-xl transition-all bg-white text-brand-600 shadow-sm">
+                        Teacher / Admin
+                    </button>
+                    <button type="button" id="tab-student" onclick="setLoginRole('student')" class="py-2.5 text-sm font-semibold rounded-xl transition-all text-slate-600 hover:text-slate-900">
+                        Student Sign-In
+                    </button>
+                </div>
+
+                <!-- Login Form -->
+                <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+                    <!-- Student Selector (Shown only in Student mode) -->
+                    <div id="student-selector-group" class="hidden">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Select Student Profile</label>
+                        <select id="login-student-select" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all"></select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Access PIN / Passcode</label>
+                        <div class="relative">
+                            <input type="password" id="login-pin" required placeholder="Enter your confidential PIN" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all">
+                            <button type="button" onclick="togglePinVisibility()" class="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600" title="Show/Hide PIN">
+                                <i data-lucide="eye" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 px-4 bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-md shadow-brand-600/20 transition-all flex items-center justify-center gap-2 mt-4">
+                        <span>Sign In to Portal</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         2. MAIN APPLICATION DASHBOARD
+    ====================================================================== -->
+    <div id="app-view" class="hidden min-h-screen flex flex-col">
+
+        <!-- Top Navigation Bar -->
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+                <!-- Brand -->
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                        <i data-lucide="book-open-check" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-display font-bold text-slate-900 text-base sm:text-lg leading-none">IGCSE English</span>
+                            <span id="role-badge" class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-full bg-brand-50 text-brand-700 border border-brand-200">Teacher</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 hidden sm:block mt-0.5">0510 / 0511 / 0991 / 0993 Organized Teaching Plan</p>
+                    </div>
+                </div>
+
+                <!-- Teacher Student Switcher -->
+                <div id="teacher-student-switcher" class="hidden items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80"></div>
+
+                <!-- Right Actions: Google Sheets Sync (Teacher Only) & Logout -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button onclick="openSheetsModal()" class="teacher-only flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition shadow-sm" title="Google Sheets Integration">
+                        <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <i data-lucide="sheet" class="w-4 h-4 text-emerald-600"></i>
+                        <span class="hidden sm:inline">Google Sheets</span>
+                    </button>
+
+                    <button onclick="handleLogout()" class="p-2 sm:px-3 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition flex items-center gap-1.5" title="Sign Out">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span class="hidden md:inline">Sign Out</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+            <!-- Print-Only Official Report Header -->
+            <div id="print-report-header" class="hidden border-b-2 border-slate-900 pb-4 mb-6">
+                <div class="flex justify-between items-end">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-widest text-indigo-600">Official Syllabus & Progress Report</p>
+                        <h1 class="font-display text-2xl font-bold text-slate-900 mt-1">Cambridge IGCSE English (0510 / 0511 / 0991 / 0993)</h1>
+                    </div>
+                    <div class="text-right text-xs text-slate-600">
+                        <p id="print-report-date">Generated on: --</p>
+                        <p class="font-semibold text-slate-900 mt-0.5">Private Online Tuition</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Student Profile & KPI Overview Banner -->
+            <section class="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/90 shadow-sm print-break-avoid">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                    <!-- Student Details -->
+                    <div class="flex items-start sm:items-center gap-4">
+                        <div id="student-avatar" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-brand-500 to-indigo-700 text-white font-display font-bold text-xl sm:text-2xl flex items-center justify-center shadow-md shrink-0">
+                            S1
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h2 id="active-student-name" class="font-display text-xl sm:text-2xl font-bold text-slate-900">Student 1</h2>
+                                <span id="active-student-code" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">0510</span>
+                                <span id="active-student-target" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">Target: A*</span>
+                            </div>
+                            <p id="active-student-subtitle" class="text-sm text-slate-500 mt-1">Exam Series: May / June • Estimated Course: 37–41+ Sessions</p>
+                        </div>
+                    </div>
+
+                    <!-- 5 Key KPI Cards -->
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-3.5 w-full lg:w-auto">
+                        <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/70">
+                            <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                                <span>Syllabus</span>
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-brand-600"></i>
+                            </div>
+                            <div class="font-display text-xl sm:text-2xl font-bold text-slate-900" id="kpi-syllabus-pct">0%</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5" id="kpi-syllabus-count">0 of 0 items</div>
+                        </div>
+
+                        <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/70">
+                            <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                                <span>Attendance</span>
+                                <i data-lucide="user-check" class="w-4 h-4 text-emerald-600"></i>
+                            </div>
+                            <div class="font-display text-xl sm:text-2xl font-bold text-slate-900" id="kpi-attendance-rate">100%</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5" id="kpi-attendance-detail">0 attended</div>
+                        </div>
+
+                        <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/70">
+                            <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                                <span>Sessions</span>
+                                <i data-lucide="calendar-check" class="w-4 h-4 text-indigo-600"></i>
+                            </div>
+                            <div class="font-display text-xl sm:text-2xl font-bold text-slate-900" id="kpi-sessions-conducted">0</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5" id="kpi-total-hours">0.0 hrs logged</div>
+                        </div>
+
+                        <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/70">
+                            <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                                <span>Writing Tasks</span>
+                                <i data-lucide="pen-tool" class="w-4 h-4 text-amber-600"></i>
+                            </div>
+                            <div class="font-display text-xl sm:text-2xl font-bold text-slate-900" id="kpi-writing-tasks">0 / 25</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">5 Text Types</div>
+                        </div>
+
+                        <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/70 col-span-2 sm:col-span-1">
+                            <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                                <span>Student Practice</span>
+                                <i data-lucide="sparkles" class="w-4 h-4 text-purple-600"></i>
+                            </div>
+                            <div class="font-display text-xl sm:text-2xl font-bold text-slate-900" id="kpi-student-self">0</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">Self-checked</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2-Row Navigation & Actions Bar -->
+            <div class="no-print space-y-3">
+                <!-- Row 1: Full-Width Primary Navigation Tabs -->
+                <div class="flex flex-wrap items-center gap-1.5 bg-slate-200/70 p-1.5 rounded-2xl w-full">
+                    <button onclick="switchMainTab('syllabus')" id="nav-tab-syllabus" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-slate-900 shadow-sm transition flex items-center justify-center gap-2">
+                        <i data-lucide="list-checks" class="w-4 h-4 text-brand-600"></i>
+                        <span>Syllabus Checklist</span>
+                    </button>
+                    <button onclick="switchMainTab('sessions')" id="nav-tab-sessions" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-2">
+                        <i data-lucide="calendar-clock" class="w-4 h-4 text-emerald-600"></i>
+                        <span>Attendance & Session Log</span>
+                    </button>
+                    <button onclick="switchMainTab('analytics')" id="nav-tab-analytics" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-2">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-600"></i>
+                        <span>Module Breakdown</span>
+                    </button>
+                    <button onclick="switchMainTab('settings')" id="nav-tab-settings" class="teacher-only flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-2">
+                        <i data-lucide="users" class="w-4 h-4 text-amber-600"></i>
+                        <span>Manage Students</span>
+                    </button>
+                </div>
+
+                <!-- Row 2: Action Buttons (Print Progress & Record Session) -->
+                <div class="flex flex-wrap items-center justify-end gap-2.5">
+                    <button onclick="printProgressReport()" class="px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                        <i data-lucide="printer" class="w-4 h-4 text-brand-600"></i>
+                        <span>Print / Save Syllabus PDF</span>
+                    </button>
+
+                    <button onclick="openSessionModal()" class="teacher-only px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl shadow-md shadow-brand-600/20 transition flex items-center justify-center gap-2">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>Record Session & Attendance</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- =================================================================
+                 TAB 1: INTERACTIVE SYLLABUS CHECKLIST (COLLAPSIBLE ACCORDIONS)
+            ================================================================== -->
+            <div id="tab-content-syllabus" class="space-y-5">
+                <!-- Filter, Expand/Collapse & Legend Bar -->
+                <div class="no-print bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1">Filter:</span>
+                        <button onclick="setSyllabusFilter('all')" id="filter-all" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200">All Topics</button>
+                        <button onclick="setSyllabusFilter('pending')" id="filter-pending" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Pending Only</button>
+                        <button onclick="setSyllabusFilter('completed')" id="filter-completed" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Taught / Completed</button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between lg:justify-end gap-3 text-xs text-slate-500">
+                        <div class="flex items-center gap-1.5 border-r border-slate-200 pr-3">
+                            <button type="button" onclick="toggleAllModules(true)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition">Expand All</button>
+                            <button type="button" onclick="toggleAllModules(false)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition">Collapse All</button>
+                        </div>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-emerald-500 inline-block"></span> Taught by Teacher</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-brand-500 inline-block"></span> Student Self-Practice</span>
+                    </div>
+                </div>
+
+                <!-- Syllabus Accordion Container -->
+                <div id="syllabus-container" class="space-y-4"></div>
+            </div>
+
+            <!-- =================================================================
+                 TAB 2: ATTENDANCE & SESSION LOG
+            ================================================================== -->
+            <div id="tab-content-sessions" class="hidden space-y-5">
+                <!-- Attendance Summary Strip -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 print-break-avoid">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm flex items-center gap-3.5">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="user-check" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs font-medium text-slate-500">Present</div>
+                            <div class="font-display text-xl font-bold text-slate-900" id="att-stat-present">0</div>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm flex items-center gap-3.5">
+                        <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="clock" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs font-medium text-slate-500">Late Arrival</div>
+                            <div class="font-display text-xl font-bold text-slate-900" id="att-stat-late">0</div>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm flex items-center gap-3.5">
+                        <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="user-x" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs font-medium text-slate-500">Absent / Missed</div>
+                            <div class="font-display text-xl font-bold text-slate-900" id="att-stat-absent">0</div>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm flex items-center gap-3.5">
+                        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="users" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs font-medium text-slate-500">Paired (2 Students)</div>
+                            <div class="font-display text-xl font-bold text-slate-900" id="att-stat-group">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Session Log Table Card -->
+                <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="font-display text-lg font-bold text-slate-900">Attendance & Tuition Session Records</h3>
+                            <p class="text-sm text-slate-500">Chronological record of session dates, days, duration, student attendance, and lesson notes.</p>
+                        </div>
+                        <div class="no-print flex items-center gap-2">
+                            <button onclick="exportSessionsCSV()" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 hover:bg-slate-50 text-slate-700 flex items-center gap-1.5 transition">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                <span>Export CSV</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="sessions-list-container" class="divide-y divide-slate-100"></div>
+                </div>
+            </div>
+
+            <!-- =================================================================
+                 TAB 3: MODULE PACING & ANALYTICS
+            ================================================================== -->
+            <div id="tab-content-analytics" class="hidden space-y-6">
+                <div class="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm print-break-avoid">
+                    <h3 class="font-display text-lg font-bold text-slate-900 mb-1">Course Overview & Pacing Breakdown</h3>
+                    <p class="text-sm text-slate-500 mb-6">Compares completed syllabus items and conducted sessions against your Cambridge IGCSE recommended pacing.</p>
+                    <div id="module-breakdown-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </div>
+            </div>
+
+            <!-- =================================================================
+                 TAB 4: TEACHER SETTINGS & STUDENT MANAGEMENT
+            ================================================================== -->
+            <div id="tab-content-settings" class="hidden space-y-6 no-print">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Student 1 & 2 Profiles -->
+                    <div class="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm space-y-5">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
+                                <i data-lucide="users" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-display text-lg font-bold text-slate-900">Student Profiles & Login PINs</h3>
+                                <p class="text-xs text-slate-500">Customize student names, syllabus codes, target grades, and confidential PINs.</p>
+                            </div>
+                        </div>
+
+                        <div id="student-settings-forms" class="space-y-5"></div>
+                    </div>
+
+                    <!-- Admin Security & Backup -->
+                    <div class="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm space-y-5 flex flex-col justify-between">
+                        <div class="space-y-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                                    <i data-lucide="shield-check" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-display text-lg font-bold text-slate-900">Teacher / Admin Security</h3>
+                                    <p class="text-xs text-slate-500">Update your master Teacher PIN used to access admin controls.</p>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Master Teacher PIN</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="setting-teacher-pin" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                    <button onclick="saveTeacherPin()" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition">Update PIN</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                            <button onclick="syncPushToSheets(false)" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition flex items-center gap-1.5">
+                                <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+                                <span>Force Sync to Google Sheets</span>
+                            </button>
+                            <button onclick="resetAllRecords()" class="px-4 py-2.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold transition">
+                                Clear All Records
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 1: RECORD NEW SESSION & ATTENDANCE (TEACHER)
+    ====================================================================== -->
+    <div id="session-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden">
+            <div class="px-6 py-5 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center">
+                        <i data-lucide="calendar-plus" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-slate-900 text-base">Record Tuition Session & Attendance</h3>
+                        <p class="text-xs text-slate-500">Logging for <span id="modal-student-label" class="font-semibold text-brand-600">Student 1</span></p>
+                    </div>
+                </div>
+                <button onclick="closeSessionModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form onsubmit="handleSaveSession(event)" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Session Date</label>
+                        <input type="date" id="session-date" onchange="updateSessionDayPreview()" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Day of Week</label>
+                        <input type="text" id="session-day" readonly class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-sm font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Duration</label>
+                        <select id="session-duration" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="0.75">45 mins (0.75 hr)</option>
+                            <option value="1.0" selected>1.0 hour (60 mins)</option>
+                            <option value="1.5">1.5 hours (90 mins)</option>
+                            <option value="2.0">2.0 hours (120 mins)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Attendance & Headcount Row -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Student Attendance Status</label>
+                        <select id="session-attendance" onchange="handleAttendanceChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="Present">Present (On Time)</option>
+                            <option value="Late">Late Arrival</option>
+                            <option value="Absent">Absent / Excused</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">No. of Students Attended</label>
+                        <select id="session-headcount" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="1">1 Student (1-on-1 Session)</option>
+                            <option value="2">2 Students (Paired / Group)</option>
+                            <option value="0">0 Students (No-Show / Cancelled)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Primary Module Covered</label>
+                        <select id="session-module" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="Foundation: Grammar & Vocabulary">Foundation: Grammar & Vocabulary</option>
+                            <option value="Reading Comprehension">Reading Comprehension</option>
+                            <option value="Writing Mastery">Writing Mastery</option>
+                            <option value="Listening & Speaking">Listening & Speaking</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Auto-Check Syllabus Item</label>
+                        <select id="session-syllabus-link" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="">-- Optional: Tick item off --</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Lesson Summary / Topics Covered</label>
+                    <textarea id="session-notes" rows="2" required placeholder="e.g., Covered informal email structure, register, and completed Practice Task 1." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Homework / Next Steps (Visible to Student)</label>
+                    <input type="text" id="session-homework" placeholder="e.g., Write Practice Email #2 (150–200 words) before next class" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeSessionModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-600/20 transition flex items-center gap-1.5">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        <span>Save Session & Sync</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 2: GOOGLE SHEETS CONNECTION & APPS SCRIPT SETUP (TEACHER ONLY)
+    ====================================================================== -->
+    <div id="sheets-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-100 overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="px-6 py-5 bg-emerald-950 text-white flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300">
+                        <i data-lucide="sheet" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-base sm:text-lg">Google Sheets Two-Way Sync</h3>
+                        <p class="text-xs text-emerald-200">Connected to your permanent Apps Script Web App</p>
+                    </div>
+                </div>
+                <button onclick="closeSheetsModal()" class="p-2 rounded-xl text-emerald-200 hover:text-white hover:bg-white/10 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-5 text-sm">
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600">Google Apps Script Web App URL</label>
+                    <input type="url" id="sheets-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                        <button onclick="saveSheetsUrl()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm transition">
+                            Save & Sync Now
+                        </button>
+                        <button onclick="syncPullFromSheets(false)" class="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold rounded-xl transition flex items-center gap-1.5">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                            <span>Pull Latest from Sheet</span>
+                        </button>
+                        <button onclick="syncPushToSheets(false)" class="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold rounded-xl transition flex items-center gap-1.5">
+                            <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
+                            <span>Push to Sheet</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Apps Script Reference Code -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-display font-bold text-slate-900 text-sm">Apps Script Reference Code (2-Tab Sync)</h4>
+                        <button onclick="copyAppsScriptCode()" class="px-3 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>Copy Script</span>
+                        </button>
+                    </div>
+                    <pre id="apps-script-code" class="bg-slate-900 text-slate-100 p-4 rounded-2xl text-[11px] font-mono overflow-x-auto leading-relaxed select-all">function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('PortalData') || ss.insertSheet('PortalData');
+  const raw = sheet.getRange('A1').getValue();
+  return ContentService.createTextOutput(raw || '{}')
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const dataSheet = ss.getSheetByName('PortalData') || ss.insertSheet('PortalData');
+  const payload = JSON.parse(e.postData.contents);
+  dataSheet.getRange('A1').setValue(JSON.stringify(payload));
+
+  const logSheet = ss.getSheetByName('SessionsLog') || ss.insertSheet('SessionsLog');
+  logSheet.clear();
+  logSheet.appendRow(['Student', 'Code', 'Date', 'Day', 'Attendance', 'Students Attended', 'Duration (Hrs)', 'Module', 'Notes', 'Homework']);
+
+  if (payload && payload.students) {
+    Object.values(payload.students).forEach(st => {
+      (st.sessions || []).forEach(s => {
+        logSheet.appendRow([
+          st.name,
+          st.code,
+          s.date,
+          s.day || '',
+          s.attendance || 'Present',
+          s.headcount !== undefined ? s.headcount : 1,
+          s.duration,
+          s.module,
+          s.notes,
+          s.homework
+        ]);
+      });
+    });
+  }
+  return ContentService.createTextOutput(JSON.stringify({ status: 'ok' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         APPLICATION JAVASCRIPT LOGIC
+    ====================================================================== -->
+    <script>
+        // 1. COMPLETE ORGANIZED IGCSE ENGLISH SYLLABUS (0510 / 0511 / 0991 / 0993)
+        const SYLLABUS_DATA = [
+            {
+                id: 'mod_foundation',
+                title: '1. Foundation: Grammar, Sentence Craft & Vocabulary',
+                estSessions: '6 to 8 sessions',
+                targetSessions: 7,
+                subtitle: 'Build language foundations first before tackling extended writing.',
+                sections: [
+                    {
+                        name: 'Grammar & Sentence Structure (4 to 5 Sessions)',
+                        items: [
+                            { id: 'f_tenses', title: 'Verb Forms: Tenses Mastery', desc: 'Past, present, future, and perfect aspect control in context.' },
+                            { id: 'f_voice', title: 'Active and Passive Voice', desc: 'Transforming sentences and choosing passive voice for formal reports.' },
+                            { id: 'f_conditionals', title: 'Conditional Sentences (Zero, 1st, 2nd, 3rd & Mixed)', desc: 'Hypothetical structures for essays, articles, and speaking.' },
+                            { id: 'f_modals', title: 'Modal Verbs & Nuance', desc: 'Expressing obligation, probability, advice, and polite suggestions.' },
+                            { id: 'f_sentences', title: 'Sentence Variety: Simple, Compound & Complex', desc: 'Clauses, subordinators, and varying sentence openings for band 1 marks.' }
+                        ]
+                    },
+                    {
+                        name: 'Vocabulary, Idioms & Cohesion (2 to 3 Sessions)',
+                        items: [
+                            { id: 'f_lexical', title: 'Lexical Range & Context-Appropriate Vocabulary', desc: 'Topic-specific collocations and precise word choice.' },
+                            { id: 'f_idioms', title: 'Idioms & Natural Expressions', desc: 'Using idiomatic expressions naturally in informal emails and speaking.' },
+                            { id: 'f_register', title: 'Register Control & Contractions', desc: 'Distinguishing informal, semi-formal, and formal tone.' },
+                            { id: 'f_cohesion', title: 'Linking Words & Cohesion Devices', desc: 'Paragraph transitions, referencing, and logical flow.' }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'mod_reading',
+                title: '2. Reading Comprehension',
+                estSessions: '2+ sessions',
+                targetSessions: 2,
+                subtitle: 'Targeted reading strategies, skimming/scanning, and analytical comprehension.',
+                sections: [
+                    {
+                        name: 'IGCSE Reading Papers Practice',
+                        items: [
+                            { id: 'r_ex12', title: 'Exercises 1 & 2 Practice (1 Session)', desc: 'Short comprehension, skimming/scanning, and multiple-matching strategies.' },
+                            { id: 'r_ex34', title: 'Exercises 3 & 4 Practice (1 Session)', desc: 'Note-making, summary skills, and extended reading comprehension analysis.' }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'mod_writing',
+                title: '3. Writing Mastery (25 Sessions Total)',
+                estSessions: '25 sessions',
+                targetSessions: 25,
+                subtitle: 'Systematic mastery of informal and formal/semi-formal IGCSE text types.',
+                sections: [
+                    {
+                        name: 'Informal Writing: Email Writing (5 Sessions)',
+                        items: [
+                            { id: 'w_email_craft', title: 'Email Craft: Format/Layout, Register, Idioms, Contractions & Model Answer', desc: 'Structure, informal greetings/closings, linking words, cohesion & model discussion.' },
+                            { id: 'w_email_p1', title: 'Email Full Practice Task 1', desc: 'Timed exam-style informal email + teacher feedback.' },
+                            { id: 'w_email_p2', title: 'Email Full Practice Task 2', desc: 'Timed exam-style informal email + teacher feedback.' },
+                            { id: 'w_email_p3', title: 'Email Full Practice Task 3', desc: 'Timed exam-style informal email + teacher feedback.' },
+                            { id: 'w_email_p4', title: 'Email Full Practice Task 4', desc: 'Timed exam-style informal email + teacher feedback.' },
+                            { id: 'w_email_p5', title: 'Email Full Practice Task 5', desc: 'Timed exam-style informal email + teacher feedback.' }
+                        ]
+                    },
+                    {
+                        name: 'Formal & Semi-Formal: Review Writing (5 Sessions)',
+                        items: [
+                            { id: 'w_rev_craft', title: 'Review Craft: Format/Layout, Register, Sentence Starters & Model Answer', desc: 'Engaging hooks, evaluative vocabulary, structure & model discussion.' },
+                            { id: 'w_rev_p1', title: 'Review Full Practice Task 1', desc: 'Full review writing task + detailed marking.' },
+                            { id: 'w_rev_p2', title: 'Review Full Practice Task 2', desc: 'Full review writing task + detailed marking.' },
+                            { id: 'w_rev_p3', title: 'Review Full Practice Task 3', desc: 'Full review writing task + detailed marking.' },
+                            { id: 'w_rev_p4', title: 'Review Full Practice Task 4', desc: 'Full review writing task + detailed marking.' },
+                            { id: 'w_rev_p5', title: 'Review Full Practice Task 5', desc: 'Full review writing task + detailed marking.' }
+                        ]
+                    },
+                    {
+                        name: 'Formal & Semi-Formal: Report Writing (5 Sessions)',
+                        items: [
+                            { id: 'w_rep_craft', title: 'Report Craft: Format/Layout, Headings, Formal Register & Model Answer', desc: 'Objective tone, section headings, sentence starter phrases & model discussion.' },
+                            { id: 'w_rep_p1', title: 'Report Full Practice Task 1', desc: 'Full formal report task + detailed marking.' },
+                            { id: 'w_rep_p2', title: 'Report Full Practice Task 2', desc: 'Full formal report task + detailed marking.' },
+                            { id: 'w_rep_p3', title: 'Report Full Practice Task 3', desc: 'Full formal report task + detailed marking.' },
+                            { id: 'w_rep_p4', title: 'Report Full Practice Task 4', desc: 'Full formal report task + detailed marking.' },
+                            { id: 'w_rep_p5', title: 'Report Full Practice Task 5', desc: 'Full formal report task + detailed marking.' }
+                        ]
+                    },
+                    {
+                        name: 'Formal & Semi-Formal: Article Writing (5 Sessions)',
+                        items: [
+                            { id: 'w_art_craft', title: 'Article Craft: Format/Layout, Audience Engagement, Starters & Model Answer', desc: 'Catchy titles, rhetorical questions, persuasive flow & model discussion.' },
+                            { id: 'w_art_p1', title: 'Article Full Practice Task 1', desc: 'Full article writing task + detailed marking.' },
+                            { id: 'w_art_p2', title: 'Article Full Practice Task 2', desc: 'Full article writing task + detailed marking.' },
+                            { id: 'w_art_p3', title: 'Article Full Practice Task 3', desc: 'Full article writing task + detailed marking.' },
+                            { id: 'w_art_p4', title: 'Article Full Practice Task 4', desc: 'Full article writing task + detailed marking.' },
+                            { id: 'w_art_p5', title: 'Article Full Practice Task 5', desc: 'Full article writing task + detailed marking.' }
+                        ]
+                    },
+                    {
+                        name: 'Formal & Semi-Formal: Essay Writing (5 Sessions)',
+                        items: [
+                            { id: 'w_ess_craft', title: 'Essay Craft: Argument Structure, Register, Starters & Model Answer', desc: 'Thesis, balanced arguments, formal linking phrases & model discussion.' },
+                            { id: 'w_ess_p1', title: 'Essay Full Practice Task 1', desc: 'Full discursive/argumentative essay + detailed marking.' },
+                            { id: 'w_ess_p2', title: 'Essay Full Practice Task 2', desc: 'Full discursive/argumentative essay + detailed marking.' },
+                            { id: 'w_ess_p3', title: 'Essay Full Practice Task 3', desc: 'Full discursive/argumentative essay + detailed marking.' },
+                            { id: 'w_ess_p4', title: 'Essay Full Practice Task 4', desc: 'Full discursive/argumentative essay + detailed marking.' },
+                            { id: 'w_ess_p5', title: 'Essay Full Practice Task 5', desc: 'Full discursive/argumentative essay + detailed marking.' }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'mod_listening_speaking',
+                title: '4. Listening & Speaking',
+                estSessions: '4+ sessions (plus speaking)',
+                targetSessions: 4,
+                subtitle: 'Exam listening strategies and fluent topic development for speaking.',
+                sections: [
+                    {
+                        name: 'Listening Comprehension & Oral Fluency',
+                        items: [
+                            { id: 'ls_ex123', title: 'Listening Exercises 1, 2 & 3 (2 Sessions)', desc: 'Practice and skill building for short and multi-part listening tasks.' },
+                            { id: 'ls_ex45', title: 'Listening Exercises 4 & 5 (2 Sessions)', desc: 'Practice and skill building for longer monologues, interviews & discussions.' },
+                            { id: 'ls_speaking', title: 'Speaking: General Topics, Fluency & Topic Development', desc: 'Ongoing oral practice building confidence, vocabulary, and extended answers.' }
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        // 2. DEFAULT APPLICATION STATE (Permanent Google Sheets Web App URL + Clean Student Profiles)
+        const PERMANENT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbw2bIf78W2z3a7FUpHsvy-5TmpE_vYV8StYO8D1g6QEp_nvHealk1WlTeUNqEn5nPc/exec';
+
+        const DEFAULT_STATE = {
+            teacherPin: 'admin123',
+            sheetsUrl: PERMANENT_SHEETS_URL,
+            students: {
+                s1: {
+                    id: 's1',
+                    name: 'Student 1',
+                    code: '0510',
+                    targetGrade: 'A*',
+                    examSeries: 'May / June',
+                    pin: '1111',
+                    taughtItems: {},
+                    studentCompletedItems: {},
+                    sessions: []
+                },
+                s2: {
+                    id: 's2',
+                    name: 'Student 2',
+                    code: '0511',
+                    targetGrade: 'A*',
+                    examSeries: 'May / June',
+                    pin: '2222',
+                    taughtItems: {},
+                    studentCompletedItems: {},
+                    sessions: []
+                }
+            }
+        };
+
+        // Global Runtime State
+        let appState = loadState();
+        let currentUserRole = null;
+        let activeStudentId = 's1';
+        let loginSelectedRole = 'teacher';
+        let currentSyllabusFilter = 'all';
+        let expandedModules = {
+            mod_foundation: true,
+            mod_reading: false,
+            mod_writing: false,
+            mod_listening_speaking: false
+        };
+
+        // Load & Save State Helpers
+        function loadState() {
+            try {
+                const saved = window.name && window.name.startsWith('IGCSE_PORTAL:')
+                    ? JSON.parse(window.name.replace('IGCSE_PORTAL:', ''))
+                    : null;
+                if (saved && saved.students) {
+                    if (!saved.sheetsUrl) saved.sheetsUrl = PERMANENT_SHEETS_URL;
+                    return saved;
+                }
+            } catch (e) {
+                console.warn('State fallback to default');
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+
+        function persistState(autoPush = true) {
+            try {
+                window.name = 'IGCSE_PORTAL:' + JSON.stringify(appState);
+            } catch (e) {}
+            if (autoPush && appState.sheetsUrl) {
+                syncPushToSheets(true);
+            }
+        }
+
+        // 3. INITIALIZATION
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            populateLoginStudentDropdown();
+            updateSyncIndicator();
+            if (appState.sheetsUrl) {
+                syncPullFromSheets(true);
+            }
+        });
+
+        // 4. AUTHENTICATION LOGIC
+        function setLoginRole(role) {
+            loginSelectedRole = role;
+            const tabTeacher = document.getElementById('tab-teacher');
+            const tabStudent = document.getElementById('tab-student');
+            const studentGroup = document.getElementById('student-selector-group');
+
+            if (role === 'teacher') {
+                tabTeacher.className = 'py-2.5 text-sm font-semibold rounded-xl transition-all bg-white text-brand-600 shadow-sm';
+                tabStudent.className = 'py-2.5 text-sm font-semibold rounded-xl transition-all text-slate-600 hover:text-slate-900';
+                studentGroup.classList.add('hidden');
+            } else {
+                tabStudent.className = 'py-2.5 text-sm font-semibold rounded-xl transition-all bg-white text-brand-600 shadow-sm';
+                tabTeacher.className = 'py-2.5 text-sm font-semibold rounded-xl transition-all text-slate-600 hover:text-slate-900';
+                studentGroup.classList.remove('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        function populateLoginStudentDropdown() {
+            const select = document.getElementById('login-student-select');
+            select.innerHTML = '';
+            Object.values(appState.students).forEach(st => {
+                const opt = document.createElement('option');
+                opt.value = st.id;
+                opt.textContent = `${st.name} (${st.code})`;
+                select.appendChild(opt);
+            });
+        }
+
+        function togglePinVisibility() {
+            const input = document.getElementById('login-pin');
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const pin = document.getElementById('login-pin').value.trim();
+
+            if (loginSelectedRole === 'teacher') {
+                if (pin === appState.teacherPin) {
+                    currentUserRole = 'teacher';
+                    activeStudentId = 's1';
+                    enterDashboard();
+                    showToast('Signed in as Teacher / Admin', 'success');
+                } else {
+                    showToast('Incorrect Teacher PIN.', 'error');
+                }
+            } else {
+                const studentId = document.getElementById('login-student-select').value;
+                const student = appState.students[studentId];
+                if (student && pin === student.pin) {
+                    currentUserRole = 'student';
+                    activeStudentId = studentId;
+                    enterDashboard();
+                    showToast(`Welcome back, ${student.name}!`, 'success');
+                } else {
+                    showToast('Incorrect Student PIN.', 'error');
+                }
+            }
+        }
+
+        function handleLogout() {
+            currentUserRole = null;
+            document.getElementById('login-pin').value = '';
+            document.getElementById('app-view').classList.add('hidden');
+            document.getElementById('auth-view').classList.remove('hidden');
+            populateLoginStudentDropdown();
+        }
+
+        function enterDashboard() {
+            document.getElementById('auth-view').classList.add('hidden');
+            document.getElementById('app-view').classList.remove('hidden');
+
+            const roleBadge = document.getElementById('role-badge');
+            const teacherEls = document.querySelectorAll('.teacher-only');
+            const switcher = document.getElementById('teacher-student-switcher');
+
+            if (currentUserRole === 'teacher') {
+                roleBadge.textContent = 'Teacher / Admin';
+                roleBadge.className = 'px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-full bg-brand-50 text-brand-700 border border-brand-200';
+                teacherEls.forEach(el => el.classList.remove('hidden'));
+                switcher.classList.remove('hidden');
+                switcher.classList.add('flex');
+                renderStudentSwitcher();
+                renderStudentSettingsForms();
+            } else {
+                roleBadge.textContent = 'Student Portal';
+                roleBadge.className = 'px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+                teacherEls.forEach(el => el.classList.add('hidden'));
+                switcher.classList.add('hidden');
+                switcher.classList.remove('flex');
+            }
+
+            switchMainTab('syllabus');
+            refreshAllViews();
+        }
+
+        // 5. DASHBOARD RENDERING
+        function renderStudentSwitcher() {
+            const switcher = document.getElementById('teacher-student-switcher');
+            switcher.innerHTML = '';
+            Object.values(appState.students).forEach(st => {
+                const isActive = st.id === activeStudentId;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => {
+                    activeStudentId = st.id;
+                    renderStudentSwitcher();
+                    refreshAllViews();
+                };
+                btn.className = isActive
+                    ? 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-brand-600 shadow-sm transition'
+                    : 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition';
+                btn.textContent = st.name;
+                switcher.appendChild(btn);
+            });
+        }
+
+        function refreshAllViews() {
+            renderStudentBannerAndKPIs();
+            renderSyllabusChecklist();
+            renderSessionsLog();
+            renderModuleAnalytics();
+            updateSyncIndicator();
+            lucide.createIcons();
+        }
+
+        function setTextSafe(id, value) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = value;
+        }
+
+        function renderStudentBannerAndKPIs() {
+            const st = appState.students[activeStudentId];
+            if (!st) return;
+
+            const initials = st.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'ST';
+            setTextSafe('student-avatar', initials);
+            setTextSafe('active-student-name', st.name);
+            setTextSafe('active-student-code', `IGCSE ${st.code}`);
+            setTextSafe('active-student-target', `Target: ${st.targetGrade}`);
+            setTextSafe('active-student-subtitle', `Exam Series: ${st.examSeries} • Estimated Course: 37–41+ Sessions`);
+
+            // Compute Totals
+            let totalItems = 0;
+            let taughtCount = 0;
+            let studentSelfCount = 0;
+            let writingDone = 0;
+
+            SYLLABUS_DATA.forEach(mod => {
+                mod.sections.forEach(sec => {
+                    sec.items.forEach(item => {
+                        totalItems++;
+                        if (st.taughtItems[item.id]) {
+                            taughtCount++;
+                            if (mod.id === 'mod_writing' && item.id.includes('_p')) {
+                                writingDone++;
+                            }
+                        }
+                        if (st.studentCompletedItems[item.id]) {
+                            studentSelfCount++;
+                        }
+                    });
+                });
+            });
+
+            const pct = totalItems > 0 ? Math.round((taughtCount / totalItems) * 100) : 0;
+            const totalSessions = (st.sessions || []).length;
+            const totalHours = (st.sessions || []).reduce((acc, s) => acc + parseFloat(s.duration || 0), 0);
+
+            const presentOrLate = (st.sessions || []).filter(s => (s.attendance || 'Present') !== 'Absent').length;
+            const attRate = totalSessions > 0 ? Math.round((presentOrLate / totalSessions) * 100) : 100;
+
+            setTextSafe('kpi-syllabus-pct', `${pct}%`);
+            setTextSafe('kpi-syllabus-count', `${taughtCount} of ${totalItems} items`);
+            setTextSafe('kpi-attendance-rate', `${attRate}%`);
+            setTextSafe('kpi-attendance-detail', `${presentOrLate} of ${totalSessions} classes`);
+            setTextSafe('kpi-sessions-conducted', totalSessions);
+            setTextSafe('kpi-total-hours', `${totalHours.toFixed(1)} hrs logged`);
+            setTextSafe('kpi-writing-tasks', `${writingDone} / 25`);
+            setTextSafe('kpi-student-self', studentSelfCount);
+        }
+
+        function switchMainTab(tabName) {
+            const tabs = ['syllabus', 'sessions', 'analytics', 'settings'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`nav-tab-${t}`);
+                const panel = document.getElementById(`tab-content-${t}`);
+                if (!btn || !panel) return;
+                if (t === tabName) {
+                    btn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+                    btn.classList.remove('text-slate-600');
+                    panel.classList.remove('hidden');
+                } else {
+                    btn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+                    btn.classList.add('text-slate-600');
+                    panel.classList.add('hidden');
+                }
+            });
+            lucide.createIcons();
+        }
+
+        // 6. SYLLABUS CHECKLIST & COLLAPSIBLE ACCORDION LOGIC
+        function setSyllabusFilter(filter) {
+            currentSyllabusFilter = filter;
+            ['all', 'pending', 'completed'].forEach(f => {
+                const btn = document.getElementById(`filter-${f}`);
+                if (!btn) return;
+                btn.className = f === filter
+                    ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200'
+                    : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200';
+            });
+            renderSyllabusChecklist();
+            lucide.createIcons();
+        }
+
+        function toggleModuleAccordion(modId) {
+            expandedModules[modId] = !expandedModules[modId];
+            renderSyllabusChecklist();
+            lucide.createIcons();
+        }
+
+        function toggleAllModules(expand) {
+            SYLLABUS_DATA.forEach(mod => {
+                expandedModules[mod.id] = expand;
+            });
+            renderSyllabusChecklist();
+            lucide.createIcons();
+        }
+
+        function renderSyllabusChecklist() {
+            const st = appState.students[activeStudentId];
+            const container = document.getElementById('syllabus-container');
+            container.innerHTML = '';
+
+            SYLLABUS_DATA.forEach(mod => {
+                let modTotal = 0;
+                let modTaught = 0;
+                mod.sections.forEach(sec => sec.items.forEach(it => {
+                    modTotal++;
+                    if (st.taughtItems[it.id]) modTaught++;
+                }));
+                const modPct = modTotal > 0 ? Math.round((modTaught / modTotal) * 100) : 0;
+                const isExpanded = !!expandedModules[mod.id];
+
+                let sectionsHtml = '';
+                let visibleItemsInMod = 0;
+
+                mod.sections.forEach(sec => {
+                    let itemsHtml = '';
+                    sec.items.forEach(item => {
+                        const isTaught = !!st.taughtItems[item.id];
+                        const isStudentDone = !!st.studentCompletedItems[item.id];
+
+                        if (currentSyllabusFilter === 'pending' && isTaught) return;
+                        if (currentSyllabusFilter === 'completed' && !isTaught) return;
+                        visibleItemsInMod++;
+
+                        itemsHtml += `
+                            <div class="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/90 transition border-t border-slate-100">
+                                <div class="flex items-start gap-3.5">
+                                    <button type="button"
+                                        onclick="toggleSyllabusItem('${item.id}', 'teacher')"
+                                        ${currentUserRole !== 'teacher' ? 'disabled' : ''}
+                                        title="${currentUserRole === 'teacher' ? 'Mark as Taught' : 'Taught Status (Teacher Controlled)'}"
+                                        class="mt-0.5 w-6 h-6 rounded-lg flex items-center justify-center border transition shrink-0 ${
+                                            isTaught
+                                                ? 'bg-emerald-500 border-emerald-500 text-white shadow-sm'
+                                                : 'bg-white border-slate-300 ' + (currentUserRole === 'teacher' ? 'hover:border-emerald-500 cursor-pointer' : 'opacity-60 cursor-not-allowed')
+                                        }">
+                                        ${isTaught ? '<i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>' : ''}
+                                    </button>
+                                    <div>
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span class="font-semibold text-sm ${isTaught ? 'text-slate-900' : 'text-slate-800'}">${item.title}</span>
+                                            ${isTaught
+                                                ? '<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">Taught</span>'
+                                                : '<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-md bg-amber-50 text-amber-700 border border-amber-200">Pending</span>'}
+                                        </div>
+                                        <p class="text-xs text-slate-500 mt-0.5">${item.desc}</p>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center justify-end gap-2 pl-9 sm:pl-0 shrink-0">
+                                    <button type="button"
+                                        onclick="toggleSyllabusItem('${item.id}', 'student')"
+                                        class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${
+                                            isStudentDone
+                                                ? 'bg-brand-50 text-brand-700 border-brand-200'
+                                                : 'bg-white text-slate-500 border-slate-200 hover:border-brand-300 hover:text-brand-600'
+                                        }">
+                                        <i data-lucide="${isStudentDone ? 'check-square' : 'square'}" class="w-3.5 h-3.5"></i>
+                                        <span>${isStudentDone ? 'Practiced' : 'Mark Practiced'}</span>
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                    if (itemsHtml) {
+                        sectionsHtml += `
+                            <div class="bg-slate-50/70 px-6 py-2.5 border-t border-slate-200/70">
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">${sec.name}</h4>
+                            </div>
+                            <div>${itemsHtml}</div>
+                        `;
+                    }
+                });
+
+                if (visibleItemsInMod === 0 && currentSyllabusFilter !== 'all') return;
+
+                const modCard = document.createElement('div');
+                modCard.className = 'bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden print-break-avoid';
+                modCard.innerHTML = `
+                    <button type="button" onclick="toggleModuleAccordion('${mod.id}')"
+                        class="w-full text-left p-5 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white hover:bg-slate-50/70 transition cursor-pointer">
+                        <div class="flex items-start gap-3.5">
+                            <div class="module-chevron mt-0.5 w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition ${isExpanded ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600'}">
+                                <i data-lucide="${isExpanded ? 'chevron-down' : 'chevron-right'}" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2.5 flex-wrap">
+                                    <h3 class="font-display text-base sm:text-lg font-bold text-slate-900">${mod.title}</h3>
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700">${mod.estSessions}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">${modTaught}/${modTotal} completed</span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">${mod.subtitle}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 sm:w-48 shrink-0 pl-11 sm:pl-0">
+                            <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: ${modPct}%"></div>
+                            </div>
+                            <span class="text-xs font-bold text-slate-700 w-10 text-right">${modPct}%</span>
+                        </div>
+                    </button>
+                    <div class="module-body ${isExpanded ? 'block' : 'hidden'}">
+                        ${sectionsHtml}
+                    </div>
+                `;
+                container.appendChild(modCard);
+            });
+        }
+
+        function toggleSyllabusItem(itemId, targetType) {
+            const st = appState.students[activeStudentId];
+            if (targetType === 'teacher') {
+                if (currentUserRole !== 'teacher') return;
+                st.taughtItems[itemId] = !st.taughtItems[itemId];
+                if (!st.taughtItems[itemId]) delete st.taughtItems[itemId];
+            } else {
+                st.studentCompletedItems[itemId] = !st.studentCompletedItems[itemId];
+                if (!st.studentCompletedItems[itemId]) delete st.studentCompletedItems[itemId];
+            }
+            persistState(true);
+            refreshAllViews();
+        }
+
+        // 7. ATTENDANCE & SESSIONS LOG
+        function getDayNameFromDate(dateStr) {
+            if (!dateStr) return '';
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return '';
+            const d = new Date(parts[0], parts[1] - 1, parts[2]);
+            return d.toLocaleDateString('en-US', { weekday: 'long' });
+        }
+
+        function renderSessionsLog() {
+            const st = appState.students[activeStudentId];
+            const container = document.getElementById('sessions-list-container');
+            const sessions = st.sessions || [];
+
+            let presentCount = 0;
+            let lateCount = 0;
+            let absentCount = 0;
+            let groupCount = 0;
+
+            sessions.forEach(s => {
+                const status = s.attendance || 'Present';
+                if (status === 'Present') presentCount++;
+                else if (status === 'Late') lateCount++;
+                else if (status === 'Absent') absentCount++;
+
+                if (Number(s.headcount) === 2) groupCount++;
+            });
+
+            setTextSafe('att-stat-present', presentCount);
+            setTextSafe('att-stat-late', lateCount);
+            setTextSafe('att-stat-absent', absentCount);
+            setTextSafe('att-stat-group', groupCount);
+
+            if (sessions.length === 0) {
+                container.innerHTML = `
+                    <div class="p-10 text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="calendar-off" class="w-6 h-6"></i>
+                        </div>
+                        <p class="font-semibold text-slate-700 text-sm">No sessions recorded yet for ${st.name}</p>
+                        <p class="text-xs text-slate-500 mt-1">Click "Record Session & Attendance" to log your first lesson.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const sorted = [...sessions].sort((a, b) => new Date(b.date) - new Date(a.date));
+            container.innerHTML = sorted.map((s) => {
+                const dayLabel = s.day || getDayNameFromDate(s.date) || 'Scheduled Day';
+                const status = s.attendance || 'Present';
+                const headcount = s.headcount !== undefined ? Number(s.headcount) : 1;
+
+                let attBadge = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                let attIcon = 'check-circle-2';
+                if (status === 'Late') {
+                    attBadge = 'bg-amber-50 text-amber-700 border-amber-200';
+                    attIcon = 'clock';
+                } else if (status === 'Absent') {
+                    attBadge = 'bg-rose-50 text-rose-700 border-rose-200';
+                    attIcon = 'x-circle';
+                }
+
+                return `
+                    <div class="p-5 sm:px-6 hover:bg-slate-50/80 transition flex flex-col sm:flex-row sm:items-start justify-between gap-4 print-break-avoid">
+                        <div class="space-y-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">${s.date}</span>
+                                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">${dayLabel}</span>
+                                <span class="px-2.5 py-1 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 ${attBadge}">
+                                    <i data-lucide="${attIcon}" class="w-3.5 h-3.5"></i>
+                                    ${status}
+                                </span>
+                                <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold inline-flex items-center gap-1">
+                                    <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                                    ${headcount} ${headcount === 1 ? 'Student' : 'Students'}
+                                </span>
+                                <span class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 text-xs font-semibold">${s.duration} hr${Number(s.duration) === 1 ? '' : 's'}</span>
+                                <span class="text-xs font-bold text-slate-700">• ${s.module}</span>
+                            </div>
+                            <p class="text-sm text-slate-800 font-medium">${s.notes}</p>
+                            ${s.homework ? `
+                                <div class="inline-flex items-center gap-1.5 text-xs bg-amber-50 text-amber-800 px-3 py-1.5 rounded-xl border border-amber-200/80">
+                                    <i data-lucide="bookmark" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
+                                    <span><strong>Homework:</strong> ${s.homework}</span>
+                                </div>
+                            ` : ''}
+                        </div>
+                        ${currentUserRole === 'teacher' ? `
+                            <button onclick="deleteSession('${s.id}')" class="no-print self-end sm:self-center p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition" title="Delete Session Record">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateSessionDayPreview() {
+            const dateVal = document.getElementById('session-date').value;
+            document.getElementById('session-day').value = getDayNameFromDate(dateVal);
+        }
+
+        function handleAttendanceChange() {
+            const att = document.getElementById('session-attendance').value;
+            const headcountSel = document.getElementById('session-headcount');
+            if (att === 'Absent') {
+                headcountSel.value = '0';
+            } else if (headcountSel.value === '0') {
+                headcountSel.value = '1';
+            }
+        }
+
+        function openSessionModal() {
+            const st = appState.students[activeStudentId];
+            document.getElementById('modal-student-label').textContent = st.name;
+            document.getElementById('session-date').valueAsDate = new Date();
+            updateSessionDayPreview();
+            document.getElementById('session-attendance').value = 'Present';
+            document.getElementById('session-headcount').value = '1';
+            document.getElementById('session-notes').value = '';
+            document.getElementById('session-homework').value = '';
+
+            const linkSelect = document.getElementById('session-syllabus-link');
+            linkSelect.innerHTML = '<option value="">-- Optional: Tick item off --</option>';
+            SYLLABUS_DATA.forEach(mod => {
+                mod.sections.forEach(sec => {
+                    sec.items.forEach(item => {
+                        if (!st.taughtItems[item.id]) {
+                            const opt = document.createElement('option');
+                            opt.value = item.id;
+                            opt.textContent = `[${mod.title.split(':')[0]}] ${item.title}`;
+                            linkSelect.appendChild(opt);
+                        }
+                    });
+                });
+            });
+
+            document.getElementById('session-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeSessionModal() {
+            document.getElementById('session-modal').classList.add('hidden');
+        }
+
+        function handleSaveSession(e) {
+            e.preventDefault();
+            const st = appState.students[activeStudentId];
+            const date = document.getElementById('session-date').value;
+            const day = document.getElementById('session-day').value || getDayNameFromDate(date);
+            const duration = document.getElementById('session-duration').value;
+            const attendance = document.getElementById('session-attendance').value;
+            const headcount = parseInt(document.getElementById('session-headcount').value, 10);
+            const moduleName = document.getElementById('session-module').value;
+            const linkedItemId = document.getElementById('session-syllabus-link').value;
+            const notes = document.getElementById('session-notes').value.trim();
+            const homework = document.getElementById('session-homework').value.trim();
+
+            st.sessions.push({
+                id: 'sess_' + Date.now(),
+                date,
+                day,
+                duration,
+                attendance,
+                headcount,
+                module: moduleName,
+                notes,
+                homework
+            });
+
+            if (linkedItemId) {
+                st.taughtItems[linkedItemId] = true;
+            }
+
+            persistState(true);
+            closeSessionModal();
+            refreshAllViews();
+            showToast('Session & attendance saved!', 'success');
+        }
+
+        function deleteSession(sessionId) {
+            const st = appState.students[activeStudentId];
+            st.sessions = st.sessions.filter(s => s.id !== sessionId);
+            persistState(true);
+            refreshAllViews();
+            showToast('Session record deleted.', 'info');
+        }
+
+        // 8. MODULE ANALYTICS
+        function renderModuleAnalytics() {
+            const st = appState.students[activeStudentId];
+            const grid = document.getElementById('module-breakdown-grid');
+            grid.innerHTML = '';
+
+            SYLLABUS_DATA.forEach(mod => {
+                let total = 0;
+                let done = 0;
+                mod.sections.forEach(s => s.items.forEach(i => {
+                    total++;
+                    if (st.taughtItems[i.id]) done++;
+                }));
+                const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+                const sessionsLoggedInMod = (st.sessions || []).filter(s =>
+                    s.module && mod.title.toLowerCase().includes(s.module.split(':')[0].toLowerCase())
+                ).length;
+
+                grid.innerHTML += `
+                    <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3 print-break-avoid">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <h4 class="font-display font-bold text-slate-900 text-sm sm:text-base">${mod.title}</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">Recommended Pacing: <strong>${mod.estSessions}</strong></p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-xs font-bold text-brand-700">${pct}%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                            <div class="h-full bg-brand-600 rounded-full" style="width: ${pct}%"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-xs text-slate-600 pt-1">
+                            <span>Topics Covered: <strong>${done} / ${total}</strong></span>
+                            <span>Logged Sessions: <strong>${sessionsLoggedInMod} / ~${mod.targetSessions}</strong></span>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Print Progress & Covered Content Report (Expands entire syllabus & formats cleanly for PDF)
+        function printProgressReport() {
+            const previousFilter = currentSyllabusFilter;
+            const previousExpanded = { ...expandedModules };
+
+            // Temporarily show all syllabus topics & expand all modules for the full PDF printout
+            currentSyllabusFilter = 'all';
+            SYLLABUS_DATA.forEach(m => { expandedModules[m.id] = true; });
+            renderSyllabusChecklist();
+            lucide.createIcons();
+
+            const now = new Date().toLocaleDateString('en-US', {
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+            });
+            const dateEl = document.getElementById('print-report-date');
+            if (dateEl) dateEl.textContent = `Generated on: ${now}`;
+
+            setTimeout(() => {
+                window.print();
+                // Restore interactive accordion/filter state after print dialog closes
+                currentSyllabusFilter = previousFilter;
+                expandedModules = previousExpanded;
+                renderSyllabusChecklist();
+                lucide.createIcons();
+            }, 150);
+        }
+
+        // 9. TEACHER SETTINGS & STUDENT MANAGEMENT
+        function renderStudentSettingsForms() {
+            const container = document.getElementById('student-settings-forms');
+            document.getElementById('setting-teacher-pin').value = appState.teacherPin;
+            container.innerHTML = '';
+
+            Object.values(appState.students).forEach((st, idx) => {
+                container.innerHTML += `
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Student ${idx + 1} Account</span>
+                            <button type="button" onclick="saveStudentProfile('${st.id}')" class="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition">Save Changes</button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Student Full Name</label>
+                                <input type="text" id="set-name-${st.id}" value="${st.name}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Student Login PIN</label>
+                                <input type="text" id="set-pin-${st.id}" value="${st.pin}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-mono font-medium">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Syllabus Code</label>
+                                <select id="set-code-${st.id}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm">
+                                    <option value="0510" ${st.code === '0510' ? 'selected' : ''}>0510 (Speaking Endorsement)</option>
+                                    <option value="0511" ${st.code === '0511' ? 'selected' : ''}>0511 (Count-in Speaking)</option>
+                                    <option value="0991" ${st.code === '0991' ? 'selected' : ''}>0991 (9-1 Grading)</option>
+                                    <option value="0993" ${st.code === '0993' ? 'selected' : ''}>0993 (9-1 Count-in)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Target Grade</label>
+                                <input type="text" id="set-target-${st.id}" value="${st.targetGrade}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function saveStudentProfile(studentId) {
+            const st = appState.students[studentId];
+            st.name = document.getElementById(`set-name-${studentId}`).value.trim() || st.name;
+            st.pin = document.getElementById(`set-pin-${studentId}`).value.trim() || st.pin;
+            st.code = document.getElementById(`set-code-${studentId}`).value;
+            st.targetGrade = document.getElementById(`set-target-${studentId}`).value.trim() || 'A*';
+
+            persistState(true);
+            populateLoginStudentDropdown();
+            renderStudentSwitcher();
+            refreshAllViews();
+            showToast(`Updated ${st.name}'s profile & PIN`, 'success');
+        }
+
+        function saveTeacherPin() {
+            const newPin = document.getElementById('setting-teacher-pin').value.trim();
+            if (newPin.length < 4) {
+                showToast('PIN must be at least 4 characters.', 'error');
+                return;
+            }
+            appState.teacherPin = newPin;
+            persistState(true);
+            showToast('Master Teacher PIN updated!', 'success');
+        }
+
+        function resetAllRecords() {
+            appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+            persistState(true);
+            populateLoginStudentDropdown();
+            renderStudentSwitcher();
+            renderStudentSettingsForms();
+            refreshAllViews();
+            showToast('All student records cleared.', 'info');
+        }
+
+        // 10. GOOGLE SHEETS INTEGRATION
+        function openSheetsModal() {
+            if (currentUserRole !== 'teacher') return;
+            document.getElementById('sheets-url-input').value = appState.sheetsUrl || PERMANENT_SHEETS_URL;
+            document.getElementById('sheets-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeSheetsModal() {
+            document.getElementById('sheets-modal').classList.add('hidden');
+        }
+
+        function saveSheetsUrl() {
+            const url = document.getElementById('sheets-url-input').value.trim();
+            appState.sheetsUrl = url || PERMANENT_SHEETS_URL;
+            persistState(false);
+            updateSyncIndicator();
+            syncPushToSheets(false);
+        }
+
+        function updateSyncIndicator() {
+            const dot = document.getElementById('sync-status-dot');
+            if (!dot) return;
+            dot.className = appState.sheetsUrl
+                ? 'w-2 h-2 rounded-full bg-emerald-500'
+                : 'w-2 h-2 rounded-full bg-amber-400';
+        }
+
+        async function syncPushToSheets(silent = false) {
+            if (!appState.sheetsUrl) return;
+            try {
+                if (!silent) showToast('Syncing records to Google Sheets...', 'info');
+                await fetch(appState.sheetsUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(appState)
+                });
+                if (!silent) showToast('Synced to Google Sheets successfully!', 'success');
+            } catch (err) {
+                if (!silent) showToast('Failed to sync with Google Sheets.', 'error');
+            }
+        }
+
+        async function syncPullFromSheets(silent = false) {
+            if (!appState.sheetsUrl) {
+                if (!silent) showToast('Please enter your Google Apps Script URL first.', 'error');
+                return;
+            }
+            try {
+                if (!silent) showToast('Fetching latest records from Google Sheets...', 'info');
+                const res = await fetch(appState.sheetsUrl);
+                const data = await res.json();
+                if (data && data.students) {
+                    appState.students = data.students;
+                    if (data.teacherPin) appState.teacherPin = data.teacherPin;
+                    persistState(false);
+                    populateLoginStudentDropdown();
+                    if (currentUserRole) {
+                        if (currentUserRole === 'teacher') renderStudentSwitcher();
+                        refreshAllViews();
+                    }
+                    if (!silent) showToast('Latest records pulled from Google Sheets!', 'success');
+                } else {
+                    if (!silent) showToast('Connected! Sheet is currently empty.', 'info');
+                }
+            } catch (err) {
+                if (!silent) showToast('Could not read from Sheet. Ensure Web App access is set to "Anyone".', 'error');
+            }
+        }
+
+        function copyAppsScriptCode() {
+            const code = document.getElementById('apps-script-code').textContent;
+            const textarea = document.createElement('textarea');
+            textarea.value = code;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('Apps Script copied to clipboard!', 'success');
+        }
+
+        function exportSessionsCSV() {
+            const st = appState.students[activeStudentId];
+            const rows = [['Student', 'Code', 'Date', 'Day', 'Attendance', 'Students Attended', 'Duration (Hrs)', 'Module', 'Notes', 'Homework']];
+            (st.sessions || []).forEach(s => {
+                const dayLabel = s.day || getDayNameFromDate(s.date) || '';
+                const att = s.attendance || 'Present';
+                const hc = s.headcount !== undefined ? s.headcount : 1;
+                rows.push([st.name, st.code, s.date, dayLabel, att, hc, s.duration, s.module, `"${(s.notes || '').replace(/"/g, '""')}"`, `"${(s.homework || '').replace(/"/g, '""')}"`]);
+            });
+            const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(e => e.join(',')).join('\n');
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement('a');
+            link.setAttribute('href', encodedUri);
+            link.setAttribute('download', `${st.name.replace(/\s+/g, '_')}_IGCSE_Attendance_Log.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // 11. TOAST NOTIFICATIONS
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-slate-900 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-400',
+                info: 'bg-slate-800 text-white border-brand-400'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg border-l-4 text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+    </script>
+</body>
+</html>
